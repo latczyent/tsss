@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="hu">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Language" content="hu" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FiveM Admin Menu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: "#0f0f0f",
+              secondary: "#1a1a1a",
+              accent: "#dc2626",
+              textColor: "#f5f5f5",
+              danger: "#ef4444",
+              success: "#22c55e",
+              warning: "#f97316",
+            },
+            keyframes: {
+              fadeIn: {
+                "0%": { opacity: "0", transform: "scale(0.9)" },
+                "100%": { opacity: "1", transform: "scale(1)" },
+              }
+            },
+            animation: {
+              fadeIn: "fadeIn 0.3s ease-in-out"
+            },
+          },
+        },
+      };
+    </script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    />
+  
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <style>
+      .wrapper {
+        display: none;
+      }
+
+      .page {
+        display: none;
+      }
+
+      .page.active {
+        display: block;
+      }
+      
+      input:checked + .compact-slider {
+        background-color: var(--accent, #dc2626);
+      }
+
+      input:checked + .compact-slider:before {
+        transform: translateX(20px);
+      }
+
+      .disabled-toggle {
+        opacity: 0.5;
+        pointer-events: none;
+      }
+
+      .disabled-toggle .compact-slider {
+        background-color: #ccc !important;
+      }
+
+      .disabled-action {
+        opacity: 0.5;
+        pointer-events: none;
+        filter: grayscale(100%);
+      }
+
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+
+      ::-webkit-scrollbar-track {
+        background: rgba(255,255,255,0.05);
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: #dc2626;
+        border-radius: 3px;
+      }
+
+      .glass-card {
+        background: rgba(30, 30, 30, 0.9);
+        border: 1px solid rgba(220, 38, 38, 0.1);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2);
+      }
+      
+      .nav-item.active {
+        border-left: 3px solid var(--accent);
+        background: rgba(220, 38, 38, 0.1);
+      }
+      
+      .nav-item.active i {
+        color: var(--accent);
+      }
+    </style>
+  </head>
+
+  <body class="text-textColor h-screen overflow-hidden flex items-center justify-center font-sans">
+    <div class="wrapper flex flex-col h-[800px] w-[1200px] bg-gradient-to-br from-primary to-secondary rounded-xl overflow-hidden border border-gray-800 shadow-2xl">
+      <div class="glass-nav px-6 py-3 flex items-center justify-between w-full border-b border-gray-800">
+        <div class="flex items-center space-x-4">
+          <div class="flex items-center">
+            <img src="assets/logo.png" class="w-10 h-10 mr-3" alt="Server Logo" />
+            <div>
+              <h1 class="text-xl font-bold text-white">Admin Panel</h1>
+              <p class="text-xs text-gray-400">Droxen Roleplay</p>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center space-x-4">
+          <div class="bg-gray-800 px-3 py-1 rounded-full text-sm flex items-center">
+            <span class="w-2 h-2 bg-green-500 rounded-full mr-2 animate-pulse"></span>
+            <span>Elérhető</span>
+          </div>
+          <div class="bg-gray-800 px-3 py-1 rounded-full text-sm">
+            <span id="player-count">0</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="flex flex-1 overflow-hidden">
+        <!-- Sidebar navigation -->
+        <div class="w-56 bg-primary flex flex-col border-r border-gray-800">
+          <div class="p-4 border-b border-gray-800">
+            <div class="flex items-center space-x-3">
+              <div class="relative">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-accent2 flex items-center justify-center text-white">
+                  <i class="fas fa-user-shield"></i>
+                </div>
+                <span class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-primary"></span>
+              </div>
+              <div>
+                <h3 id="admin-name" class="text-sm font-medium">CSANYIBA</h3>
+                <p id="group" class="text-xs text-gray-400">Developer</p>
+              </div>
+            </div>
+          </div>
+          
+          <div class="flex-1 overflow-y-auto py-2">
+            <div class="nav-item flex items-center p-3 cursor-pointer transition-all duration-200 hover:bg-gray-800 text-gray-300 active" data-page="self-actions">
+              <i class="fas fa-user-cog w-6 text-center mr-3 text-accent"></i> 
+              <span>Admin opciók</span>
+            </div>
+            <div class="nav-item flex items-center p-3 cursor-pointer transition-all duration-200 hover:bg-gray-800 text-gray-300" data-page="online-admins">
+              <i class="fas fa-shield-alt w-6 text-center mr-3"></i> 
+              <span>Elérhető adminok</span>
+            </div>
+            <div class="nav-item flex items-center p-3 cursor-pointer transition-all duration-200 hover:bg-gray-800 text-gray-300" data-page="players">
+              <i class="fas fa-users w-6 text-center mr-3"></i> 
+              <span>Játékosok</span>
+            </div>
+            <div class="nav-item flex items-center p-3 cursor-pointer transition-all duration-200 hover:bg-gray-800 text-gray-300" data-page="commands">
+              <i class="fas fa-terminal w-6 text-center mr-3"></i> 
+              <span>Parancsok</span>
+            </div>
+            <div class="nav-item flex items-center p-3 cursor-pointer transition-all duration-200 hover:bg-gray-800 text-gray-300" data-page="factions">
+              <i class="fas fa-users w-6 text-center mr-3"></i> 
+              <span>Frakciók</span>
+            </div>
+          </div>
+          
+          <div class="p-4 border-t border-gray-800">
+            <button class="w-full btn-gradient text-white py-2 rounded-lg font-medium flex items-center justify-center space-x-2" onclick="closeAdminMenu()">
+              <i class="fas fa-sign-out-alt"></i>
+              <span>Menü bezárása</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex-1 flex flex-col overflow-hidden">
+          <div class="flex-1 overflow-y-auto p-6 w-full">
+            <div class="w-full">
+              <div class="page active w-full" id="self-actions">
+                <div class="page-header mb-6">
+                  <h2 class="text-2xl font-bold flex items-center text-accent">
+                    <i class="fas fa-user-cog mr-3"></i> Admin opciók
+                  </h2>
+                  <p class="text-sm text-gray-400 mt-1">Kezeld a dutyval kapcsolatos beállításaidat és gyorsgombokat</p>
+                </div>
+
+                <div class="self-actions-container flex flex-col gap-6">
+                  <div class="glass-card rounded-xl p-6">
+                    <div class="section-header flex items-center mb-6">
+                      <div class="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-accent2 flex items-center justify-center text-white mr-3">
+                        <i class="fa-solid fa-gear"></i>
+                      </div>
+                      <div>
+                        <h3 class="text-accent text-xl font-bold">Admin beállítások</h3>
+                        <p class="text-sm text-gray-400">Ki- és bekapcsolható admin funkciók</p>
+                      </div>
+                    </div>
+                    <div class="toggle-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <div class="toggle-item flex items-center justify-between bg-gray-800/50 p-4 rounded-lg hover:bg-gray-800 transition duration-200 border border-gray-700" data-action="aduty">
+                        <div class="toggle-info flex items-center gap-3">
+                          <div class="w-10 h-10 rounded-full bg-red-900/30 flex items-center justify-center text-accent">
+                            <i class="fas fa-shield"></i>
+                          </div>
+                          <div class="toggle-text">
+                            <h4 class="text-sm font-medium">Admin szolgálat</h4>
+                            <p class="text-xs text-gray-400">Szolgálat ki/be</p>
+                          </div>
+                        </div>
+                        <label class="compact-switch relative inline-block w-11 h-6">
+                          <input type="checkbox" class="opacity-0 w-0 h-0" />
+                          <span class="compact-slider absolute cursor-pointer top-0 left-0 right-0 bottom-0 bg-gray-600 rounded-full before:absolute before:content-[''] before:h-4 before:w-4 before:left-1 before:bottom-1 before:bg-white before:rounded-full before:transition-all before:duration-300 checked:bg-accent checked:before:translate-x-5"></span>
+                        </label>
+                      </div>
+
+                      <div class="toggle-item flex items-center justify-between bg-gray-800/50 p-4 rounded-lg hover:bg-gray-800 transition duration-200 border border-gray-700" data-action="admintag">
+                        <div class="toggle-info flex items-center gap-3">
+                          <div class="w-10 h-10 rounded-full bg-red-900/30 flex items-center justify-center text-accent">
+                            <i class="fa-solid fa-tag"></i>
+                          </div>
+                          <div class="toggle-text">
+                            <h4 class="text-sm font-medium">Admin tag</h4>
+                            <p class="text-xs text-gray-400">Tag ki/be</p>
+                          </div>
+                        </div>
+                        <label class="compact-switch relative inline-block w-11 h-6">
+                          <input type="checkbox" class="opacity-0 w-0 h-0" />
+                          <span class="compact-slider absolute cursor-pointer top-0 left-0 right-0 bottom-0 bg-gray-600 rounded-full before:absolute before:content-[''] before:h-4 before:w-4 before:left-1 before:bottom-1 before:bg-white before:rounded-full before:transition-all before:duration-300 checked:bg-accent checked:before:translate-x-5"></span>
+                        </label>
+                      </div>
+
+                      <div class="toggle-item flex items-center justify-between bg-gray-800/50 p-4 rounded-lg hover:bg-gray-800 transition duration-200 border border-gray-700" data-action="invisible">
+                        <div class="toggle-info flex items-center gap-3">
+                          <div class="w-10 h-10 rounded-full bg-red-900/30 flex items-center justify-center text-accent">
+                            <i class="fas fa-eye-slash"></i>
+                          </div>
+                          <div class="toggle-text">
+                            <h4 class="text-sm font-medium">Láthatatlanság</h4>
+                            <p class="text-xs text-gray-400">Láthatatlanság ki/be</p>
+                          </div>
+                        </div>
+                        <label class="compact-switch relative inline-block w-11 h-6">
+                          <input type="checkbox" class="opacity-0 w-0 h-0" />
+                          <span class="compact-slider absolute cursor-pointer top-0 left-0 right-0 bottom-0 bg-gray-600 rounded-full before:absolute before:content-[''] before:h-4 before:w-4 before:left-1 before:bottom-1 before:bg-white before:rounded-full before:transition-all before:duration-300 checked:bg-accent checked:before:translate-x-5"></span>
+                        </label>
+                      </div>
+                      
+                      <div class="toggle-item flex items-center justify-between bg-gray-800/50 p-4 rounded-lg hover:bg-gray-800 transition duration-200 border border-gray-700" data-action="superspeed">
+                        <div class="toggle-info flex items-center gap-3">
+                          <div class="w-10 h-10 rounded-full bg-red-900/30 flex items-center justify-center text-accent">
+                            <i class="fa-solid fa-rabbit-running"></i>
+                          </div>
+                          <div class="toggle-text">
+                            <h4 class="text-sm font-medium">Gyorsaság</h4>
+                            <p class="text-xs text-gray-400">Gyorsaság ki/be</p>
+                          </div>
+                        </div>
+                        <label class="compact-switch relative inline-block w-11 h-6">
+                          <input type="checkbox" class="opacity-0 w-0 h-0" />
+                          <span class="compact-slider absolute cursor-pointer top-0 left-0 right-0 bottom-0 bg-gray-600 rounded-full before:absolute before:content-[''] before:h-4 before:w-4 before:left-1 before:bottom-1 before:bg-white before:rounded-full before:transition-all before:duration-300 checked:bg-accent checked:before:translate-x-5"></span>
+                        </label>
+                      </div>
+                      
+                      <div class="toggle-item flex items-center justify-between bg-gray-800/50 p-4 rounded-lg hover:bg-gray-800 transition duration-200 border border-gray-700" data-action="esp">
+                        <div class="toggle-info flex items-center gap-3">
+                          <div class="w-10 h-10 rounded-full bg-red-900/30 flex items-center justify-center text-accent">
+                            <i class="fas fa-eye"></i>
+                          </div>
+                          <div class="toggle-text">
+                            <h4 class="text-sm font-medium">ESP</h4>
+                            <p class="text-xs text-gray-400">ESP ki/be</p>
+                          </div>
+                        </div>
+                        <label class="compact-switch relative inline-block w-11 h-6">
+                          <input type="checkbox" class="opacity-0 w-0 h-0" />
+                          <span class="compact-slider absolute cursor-pointer top-0 left-0 right-0 bottom-0 bg-gray-600 rounded-full before:absolute before:content-[''] before:h-4 before:w-4 before:left-1 before:bottom-1 before:bg-white before:rounded-full before:transition-all before:duration-300 checked:bg-accent checked:before:translate-x-5"></span>
+                        </label>
+                      </div>
+                      
+                      <div class="toggle-item flex items-center justify-between bg-gray-800/50 p-4 rounded-lg hover:bg-gray-800 transition duration-200 border border-gray-700" data-action="autoRadio">
+                        <div class="toggle-info flex items-center gap-3">
+                          <div class="w-10 h-10 rounded-full bg-red-900/30 flex items-center justify-center text-accent">
+                            <i class="fas fa-broadcast-tower"></i>
+                          </div>
+                          <div class="toggle-text">
+                            <h4 class="text-sm font-medium">Admin rádió</h4>
+                            <p class="text-xs text-gray-400">Admin rádió fel/le csatlakozás</p>
+                          </div>
+                        </div>
+                        <label class="compact-switch relative inline-block w-11 h-6">
+                          <input type="checkbox" class="opacity-0 w-0 h-0" />
+                          <span class="compact-slider absolute cursor-pointer top-0 left-0 right-0 bottom-0 bg-gray-600 rounded-full before:absolute before:content-[''] before:h-4 before:w-4 before:left-1 before:bottom-1 before:bg-white before:rounded-full before:transition-all before:duration-300 checked:bg-accent checked:before:translate-x-5"></span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Instant Actions Section -->
+                  <div class="glass-card rounded-xl p-6">
+                    <div class="section-header flex items-center mb-6">
+                      <div class="w-10 h-10 rounded-full bg-gradient-to-br from-accent to-accent2 flex items-center justify-center text-white mr-3">
+                        <i class="fas fa-bolt"></i>
+                      </div>
+                      <div>
+                        <h3 class="text-accent text-xl font-bold">Gyorsgombok</h3>
+                        <p class="text-sm text-gray-400">Általános műveletek</p>
+                      </div>
+                    </div>
+                    <div class="action-grid grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+                      <div class="action-item flex flex-col items-center justify-center bg-gray-800/50 p-4 rounded-lg hover:bg-gray-800 hover:-translate-y-1 transition duration-300 border border-gray-700" data-action="heal">
+                        <div class="w-12 h-12 rounded-full bg-red-900/30 flex items-center justify-center text-accent mb-3">
+                          <i class="fas fa-heart text-xl"></i>
+                        </div>
+                        <h4 class="text-sm font-medium mb-1">Gyógyítás</h4>
+                        <p class="text-xs text-gray-400 text-center">Életerő feltöltése</p>
+                      </div>
+
+                      <div class="action-item flex flex-col items-center justify-center bg-gray-800/50 p-4 rounded-lg hover:bg-gray-800 hover:-translate-y-1 transition duration-300 border border-gray-700" data-action="armor">
+                        <div class="w-12 h-12 rounded-full bg-red-900/30 flex items-center justify-center text-accent mb-3">
+                          <i class="fas fa-vest text-xl"></i>
+                        </div>
+                        <h4 class="text-sm font-medium mb-1">Páncél</h4>
+                        <p class="text-xs text-gray-400 text-center">Páncél feltöltése</p>
+                      </div>
+
+                      <div class="action-item flex flex-col items-center justify-center bg-gray-800/50 p-4 rounded-lg hover:bg-gray-800 hover:-translate-y-1 transition duration-300 border border-gray-700" data-action="revive">
+                        <div class="w-12 h-12 rounded-full bg-red-900/30 flex items-center justify-center text-accent mb-3">
+                          <i class="fas fa-plus-square text-xl"></i>
+                        </div>
+                        <h4 class="text-sm font-medium mb-1">Újraélesztés</h4>
+                        <p class="text-xs text-gray-400 text-center">Újraélesztés</p>
+                      </div>
+
+                      <div class="action-item flex flex-col items-center justify-center bg-gray-800/50 p-4 rounded-lg hover:bg-gray-800 hover:-translate-y-1 transition duration-300 border border-gray-700" data-action="spawn-vehicle">
+                        <div class="w-12 h-12 rounded-full bg-red-900/30 flex items-center justify-center text-accent mb-3">
+                          <i class="fas fa-car text-xl"></i>
+                        </div>
+                        <h4 class="text-sm font-medium mb-1">Jármű javítása</h4>
+                        <p class="text-xs text-gray-400 text-center">Jármű megjavítása</p>
+                      </div>
+
+                      <div class="action-item flex flex-col items-center justify-center bg-gray-800/50 p-4 rounded-lg hover:bg-gray-800 hover:-translate-y-1 transition duration-300 border border-gray-700" data-action="teleport-to-waypoint">
+                        <div class="w-12 h-12 rounded-full bg-red-900/30 flex items-center justify-center text-accent mb-3">
+                          <i class="fas fa-map-marker-alt text-xl"></i>
+                        </div>
+                        <h4 class="text-sm font-medium mb-1">Teleportálás</h4>
+                        <p class="text-xs text-gray-400 text-center">Teleportálás jelölésre</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Online Admins -->
+              <div class="page hidden w-full" id="online-admins">
+                <div class="page-header mb-6">
+                    <h2 class="text-2xl font-bold flex items-center text-accent">
+                      <i class="fas fa-shield-alt mr-3"></i> Elérhető adminok
+                    </h2>
+                  <p class="text-sm text-gray-400 mt-1">Jelenleg aktív adminisztrátorok</p>
+                </div>
+
+                <div class="glass-card rounded-xl p-6">
+                  <div class="overflow-x-auto">
+                    <table class="w-full border-collapse">
+                      <thead>
+                        <tr class="bg-gray-800">
+                          <th class="text-left p-3 border-b border-gray-700">Név</th>
+                          <th class="text-left p-3 border-b border-gray-700">Rang</th>
+                          <th class="text-left p-3 border-b border-gray-700">Státusz</th>
+                          <th class="text-left p-3 border-b border-gray-700">Szolgálati idő</th>
+                        </tr>
+                      </thead>
+                      <tbody id="admins-list" class="divide-y divide-gray-700"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Players -->
+              <div class="page hidden w-full" id="players">
+                <div class="page-header mb-6">
+                  <div class="flex items-center justify-between">
+                    <div>
+                      <h2 class="text-2xl font-bold flex items-center text-accent">
+                        <i class="fas fa-users mr-3"></i> Játékosok
+                      </h2>
+                      <span id="player-counts" class="text-sm text-gray-400">0/0 játékos online</span>
+                    </div>
+                    <div class="search-bar w-72">
+                      <div class="relative">
+                        <input
+                          type="text"
+                          id="player-search"
+                          placeholder="Keresés név, ID, munka alapján..."
+                          class="w-full p-2 pl-10 rounded-lg bg-gray-800 border border-gray-700 text-white focus:outline-none focus:border-accent"
+                        />
+                        <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="glass-card rounded-xl p-6">
+                  <div class="overflow-x-auto">
+                    <table class="w-full border-collapse">
+                      <thead>
+                        <tr class="bg-gray-800">
+                          <th class="text-left p-3 border-b border-gray-700">ID</th>
+                          <th class="text-left p-3 border-b border-gray-700">Név</th>
+                          <th class="text-left p-3 border-b border-gray-700">Munka</th>
+                          <th class="text-left p-3 border-b border-gray-700">Csoport</th>
+                          <th class="text-left p-3 border-b border-gray-700">Műveletek</th>
+                        </tr>
+                      </thead>
+                      <tbody id="players-list" class="divide-y divide-gray-700"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Factions -->
+              <div class="page hidden w-full" id="factions">
+                <div class="page-header mb-6">
+                  <h2 class="text-2xl font-bold flex items-center text-accent">
+                    <i class="fas fa-users mr-3"></i> Frakciók
+                  </h2>
+                  <p class="text-sm text-gray-400 mt-1">Szerver frakciók és tagjaik</p>
+                </div>
+
+                <div id="factions-container" class="flex flex-col gap-4"></div>
+              </div>
+
+              <!-- Commands -->
+              <div class="page hidden w-full" id="commands">
+                <div class="page-header mb-6">
+                  <h2 class="text-2xl font-bold flex items-center text-accent">
+                    <i class="fas fa-terminal mr-3"></i> Parancsok
+                  </h2>
+                  <p class="text-sm text-gray-400 mt-1">Összes elérhető admin parancs</p>
+                </div>
+
+                <div class="glass-card rounded-xl p-6">
+                  <div class="tabs flex border-b border-gray-700 mb-6">
+                    <div class="tab cursor-pointer px-4 py-2 border-b-2 border-accent font-medium" data-category="all">
+                      Összes
+                    </div>
+                    <div class="tab cursor-pointer px-4 py-2 border-b-2 border-transparent hover:text-accent transition" data-category="player">
+                      Játékos
+                    </div>
+                    <div class="tab cursor-pointer px-4 py-2 border-b-2 border-transparent hover:text-accent transition" data-category="server">
+                      Szerver
+                    </div>
+                    <div class="tab cursor-pointer px-4 py-2 border-b-2 border-transparent hover:text-accent transition" data-category="vehicle">
+                      Jármű
+                    </div>
+                    <div class="tab cursor-pointer px-4 py-2 border-b-2 border-transparent hover:text-accent transition" data-category="moderation">
+                      Moderáció
+                    </div>
+                  </div>
+
+                  <div id="commands-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Player Actions Modal -->
+    <div class="modal fixed inset-0 hidden items-center justify-center bg-black/70 z-50" id="player-actions-modal">
+      <div class="modal-content bg-gray-800 p-6 rounded-xl w-[700px] max-w-[90%] max-h-[90vh] overflow-y-auto border border-gray-700">
+        <div class="modal-header flex justify-between items-center mb-5 pb-3 border-b border-gray-700">
+          <div>
+            <h4 id="modal-player-name" class="text-xl font-bold text-accent"></h4>
+            <p class="text-sm text-gray-400">ID: <span id="modal-player-id" class="font-mono">100</span></p>
+          </div>
+          <button class="modal-close text-2xl bg-transparent border-none text-gray-400 hover:text-accent transition-colors">
+            &times;
+          </button>
+        </div>
+
+        <div class="player-info-grid grid grid-cols-1 md:grid-cols-2 gap-4 mb-5 p-4 bg-gray-900/50 rounded-lg border border-gray-700">
+          <div class="player-info-section flex flex-col gap-3">
+            <div class="info-row flex items-center justify-between p-3 bg-gray-800 rounded-md hover:bg-gray-700 transition-colors">
+              <span class="info-label font-medium text-accent text-sm min-w-20 mr-3">Frakció:</span>
+              <span id="modal-player-faction" class="info-value text-sm text-right break-words max-w-[180px]"></span>
+            </div>
+            <div class="info-row flex items-center justify-between p-3 bg-gray-800 rounded-md hover:bg-gray-700 transition-colors">
+              <span class="info-label font-medium text-accent text-sm min-w-20 mr-3">IC név:</span>
+              <span id="modal-player-ic_name" class="info-value text-sm text-right break-words max-w-[180px]"></span>
+            </div>
+            <div class="info-row flex items-center justify-between p-3 bg-gray-800 rounded-md hover:bg-gray-700 transition-colors">
+              <span class="info-label font-medium text-accent text-sm min-w-20 mr-3">Bank:</span>
+              <span id="modal-player-bank" class="info-value text-sm text-right break-words max-w-[180px]"></span>
+            </div>
+            <div class="info-row flex items-center justify-between p-3 bg-gray-800 rounded-md hover:bg-gray-700 transition-colors">
+              <span class="info-label font-medium text-accent text-sm min-w-20 mr-3">Első csatlakozás:</span>
+              <span id="modal-player-connect" class="info-value text-sm text-right break-words max-w-[180px]"></span>
+            </div>
+            <div class="info-row flex items-center justify-between p-3 bg-gray-800 rounded-md hover:bg-gray-700 transition-colors">
+              <span class="info-label font-medium text-accent text-sm min-w-20 mr-3">Telefonszám:</span>
+              <span id="modal-player-phone_number" class="info-value text-sm text-right break-words max-w-[180px]"></span>
+            </div>
+            <div class="info-row flex items-center justify-between p-3 bg-gray-800 rounded-md hover:bg-gray-700 transition-colors">
+              <span class="info-label font-medium text-accent text-sm min-w-20 mr-3">Prémium Fegyverek:</span>
+              <span id="modal-player-premiumWeaponCount" class="info-value text-sm text-right break-words max-w-[180px]"></span>
+            </div>
+          </div>
+
+          <div class="player-info-section flex flex-col gap-3">
+            <div class="info-row flex items-center justify-between p-3 bg-gray-800 rounded-md hover:bg-gray-700 transition-colors">
+              <span class="info-label font-medium text-accent text-sm min-w-20 mr-3">Dimenzió:</span>
+              <div class="flex items-center">
+                <span id="modal-player-bucket" class="info-value text-sm text-right break-words max-w-[160px]">0</span>
+                <i id="reset-dimension" class="fas fa-home ml-2 text-blue-400 cursor-pointer hover:text-blue-300 hover:scale-110 transition-all" title="Reset to default dimension"></i>
+              </div>
+            </div>
+            <div class="info-row flex items-center justify-between p-3 bg-gray-800 rounded-md hover:bg-gray-700 transition-colors">
+              <span class="info-label font-medium text-accent text-sm min-w-20 mr-3">Group:</span>
+              <span id="modal-player-group" class="info-value text-sm text-right break-words max-w-[180px]"></span>
+            </div>
+            <div class="info-row flex items-center justify-between p-3 bg-gray-800 rounded-md hover:bg-gray-700 transition-colors">
+              <span class="info-label font-medium text-accent text-sm min-w-20 mr-3">Készpénz:</span>
+              <span id="modal-player-money" class="info-value text-sm text-right break-words max-w-[180px]"></span>
+            </div>
+            <div class="info-row flex items-center justify-between p-3 bg-gray-800 rounded-md hover:bg-gray-700 transition-colors">
+              <span class="info-label font-medium text-accent text-sm min-w-20 mr-3">Közmunka:</span>
+              <span id="modal-player-comserv" class="info-value text-sm text-right break-words max-w-[180px]"></span>
+            </div>
+            <div class="info-row flex items-center justify-between p-3 bg-gray-800 rounded-md hover:bg-gray-700 transition-colors">
+              <span class="info-label font-medium text-accent text-sm min-w-20 mr-3">Rádió:</span>
+              <span id="modal-player-radio" class="info-value text-sm text-right break-words max-w-[180px]"></span>
+            </div>
+            <div class="info-row flex items-center justify-between p-3 bg-gray-800 rounded-md hover:bg-gray-700 transition-colors">
+              <span class="info-label font-medium text-accent text-sm min-w-20 mr-3">Összes közmunka:</span>
+              <span id="modal-player-osszkozi" class="info-value text-sm text-right break-words max-w-[180px]"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="tabs flex border-b border-gray-700 mb-5">
+          <div class="tab cursor-pointer px-4 py-2 border-b-2 border-accent font-medium" data-action-tab="actions">
+            Műveletek
+          </div>
+          <div class="tab cursor-pointer px-4 py-2 border-b-2 border-transparent hover:text-accent transition" data-action-tab="vehicles">
+            Járművek
+          </div>
+          <div class="tab cursor-pointer px-4 py-2 border-b-2 border-transparent hover:text-accent transition" data-action-tab="inventory">
+            Inventory
+          </div>
+           <div class="tab cursor-pointer px-4 py-2 border-b-2 border-transparent hover:text-accent transition" data-action-tab="sanctions">
+            Szankciók
+          </div>
+          <div class="tab cursor-pointer px-4 py-2 border-b-2 border-transparent hover:text-accent transition" data-action-tab="warn">
+            Warnok
+          </div>
+        </div>
+
+        <div id="actions-tab-content">
+          <div class="action-buttons-grid flex flex-col gap-5">
+            <div class="action-group bg-gray-900/50 rounded-lg p-4 border border-gray-700">
+              <h4 class="text-md font-medium text-accent mb-3">Játékos műveletek</h4>
+              <div class="action-buttons grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                <button class="btn-action flex items-center justify-center gap-2 p-3 rounded-md transition-all bg-blue-900/30 hover:-translate-y-1 hover:shadow-lg text-sm hover:bg-blue-800/50" data-action="goto">
+                  <i class="fas fa-location-arrow"></i> Goto
+                </button>
+                <button class="btn-action flex items-center justify-center gap-2 p-3 rounded-md transition-all bg-blue-900/30 hover:-translate-y-1 hover:shadow-lg text-sm hover:bg-blue-800/50" data-action="bring">
+                  <i class="fas fa-user-plus"></i> Bring
+                </button>
+                <button class="btn-action flex items-center justify-center gap-2 p-3 rounded-md transition-all bg-red-900/30 hover:-translate-y-1 hover:shadow-lg text-sm hover:bg-red-800/50" data-action="kick">
+                  <i class="fas fa-user-times"></i> Kick
+                </button>
+                <button class="btn-action flex items-center justify-center gap-2 p-3 rounded-md transition-all bg-green-900/30 hover:-translate-y-1 hover:shadow-lg text-sm hover:bg-green-800/50" data-action="heal">
+                  <i class="fas fa-heart"></i> Gyógyítás
+                </button>
+                <button class="btn-action flex items-center justify-center gap-2 p-3 rounded-md transition-all bg-green-900/30 hover:-translate-y-1 hover:shadow-lg text-sm hover:bg-green-800/50" data-action="armor">
+                  <i class="fas fa-shield"></i> Páncél
+                </button>
+                <button class="btn-action flex items-center justify-center gap-2 p-3 rounded-md transition-all bg-green-900/30 hover:-translate-y-1 hover:shadow-lg text-sm hover:bg-green-800/50" data-action="revive">
+                  <i class="fas fa-plus-square"></i> Újraélesztés
+                </button>
+                <button class="btn-action flex items-center justify-center gap-2 p-3 rounded-md transition-all bg-orange-900/30 hover:-translate-y-1 hover:shadow-lg text-sm hover:bg-orange-800/50" data-action="kill">
+                  <i class="fas fa-skull"></i> Megölés
+                </button>
+                <button class="btn-action flex items-center justify-center gap-2 p-3 rounded-md transition-all bg-blue-900/30 hover:-translate-y-1 hover:shadow-lg text-sm hover:bg-blue-800/50" data-action="spectate">
+                  <i class="fas fa-eye"></i> Megfigyelés
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="vehicles-tab-content" class="hidden">
+          <div id="vehicles-list">
+            <h3 class="text-lg font-semibold text-accent mb-3">Játékos járművek</h3>
+            <div id="civil-vehicles" class="mb-6">
+              <h4 class="text-md font-medium mb-2">Személyes járművek</h4>
+              <div class="overflow-x-auto">
+                <table class="w-full border-collapse bg-gray-900 rounded-lg overflow-hidden">
+                  <thead>
+                    <tr class="bg-gray-800">
+                      <th class="text-left p-3 border-b border-gray-700">Rendszám</th>
+                      <th class="text-left p-3 border-b border-gray-700">Jármű</th>
+                      <th class="text-left p-3 border-b border-gray-700">Tárolt</th>
+                      <th class="text-left p-3 border-b border-gray-700">Garázs</th>
+                    </tr>
+                  </thead>
+                  <tbody id="civil-vehicles-list" class="divide-y divide-gray-700"></tbody>
+                </table>
+              </div>
+            </div>
+            <div id="job-vehicles" class="space-y-5"></div>
+          </div>
+        </div>
+
+        <div id="inventory-tab-content" class="hidden">
+          <div class="inventory-hotbar grid grid-cols-5 gap-2 p-3 mb-5 bg-gray-900 border-2 border-accent rounded-lg" id="inventory-hotbar"></div>
+          <div class="inventory-grid grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4" id="inventory-list"></div>
+        </div>
+        <div id="sanctions-tab-content" class="hidden">
+          <div class="sanctions-list" id="sanctions-list"></div>
+        </div>
+         <div id="warn-tab-content" class="hidden">
+          <div class="warn-list" id="warn-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Kick Reason Modal -->
+    <div class="modal fixed inset-0 hidden items-center justify-center bg-black/70 z-50" id="kick-reason-modal">
+      <div class="modal-content bg-gray-800 p-6 rounded-xl w-[450px] max-w-[90%] shadow-xl animate-fadeIn border border-gray-700">
+        <div class="modal-header flex justify-between items-center mb-4 pb-2 border-b border-gray-700">
+          <h4 class="text-xl font-semibold text-accent">Kirúgás indoka</h4>
+          <button class="modal-close text-gray-400 hover:text-white text-2xl bg-transparent border-none" id="kick-reason-cancel">
+            &times;
+          </button>
+        </div>
+        <div class="modal-body mb-5">
+          <label for="kick-reason-input" class="block text-gray-300 mb-2 text-base">Indok:</label>
+          <input
+            type="text"
+            id="kick-reason-input"
+            placeholder="Add meg az indokot..."
+            class="w-full p-3 text-base border border-gray-700 rounded-lg outline-none transition-colors bg-gray-900 text-white focus:border-accent"
+          />
+        </div>
+        <div class="modal-footer flex justify-end gap-4">
+          <button id="kick-reason-cancel" class="px-4 py-2 text-base rounded-lg bg-gray-700 text-white hover:bg-gray-600 transition-colors">
+            Mégse
+          </button>
+          <button id="kick-reason-submit" class="px-4 py-2 text-base rounded-lg bg-gradient-to-r from-accent to-accent2 text-white hover:from-red-600 hover:to-blue-700 transition-colors">
+            Jóváhagyás
+          </button>
+        </div>
+      </div>
+    </div>
+    <script src="script.js"></script>
+  </body>
+</html>
